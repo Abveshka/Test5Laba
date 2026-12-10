@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE hibernate-configuration PUBLIC
+        "-//Hibernate/Hibernate Configuration DTD 3.0//EN"
+        "http://www.hibernate.org/dtd/hibernate-configuration-3.0.dtd">
+
+<hibernate-configuration>
+    <session-factory>
+        <!-- Параметры подключения к БД -->
+        <property name="hibernate.connection.driver_class">org.postgresql.Driver</property>
+        <property name="hibernate.connection.url">jdbc:postgresql://localhost:5433/habrdb</property>
+        <property name="hibernate.connection.username">habr</property>
+        <property name="hibernate.connection.password">habr</property>
+
+        <!-- Для сессий getCurrentSession() -->
+        <property name="hibernate.current_session_context_class">thread</property>
+
+        <!-- Логирование SQL-запросов в консоль -->
+        <property name="hibernate.show_sql">true</property>
+        <property name="hibernate.format_sql">true</property>
+
+        <!-- При первом запуске create, потом update -->
+        <property name="hibernate.hbm2ddl.auto">update</property>
+
+        <!-- Регистрация классов-сущностей (Entity) -->
+        <mapping class="ru.habr.hibernate.example.entity.Publication"/>
+        <mapping class="ru.habr.hibernate.example.entity.Author"/>
+        <mapping class="ru.habr.hibernate.example.entity.Info"/>
+        <mapping class="ru.habr.hibernate.example.entity.Category"/>
+        <mapping class="ru.habr.hibernate.example.entity.Comment"/>
+    </session-factory>
+</hibernate-configuration>
