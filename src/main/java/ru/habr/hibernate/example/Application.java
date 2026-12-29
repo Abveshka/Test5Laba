@@ -14,19 +14,15 @@ import ru.habr.hibernate.example.repository.CategoryRepository;
 import ru.habr.hibernate.example.repository.CommentRepository;
 import ru.habr.hibernate.example.repository.PublicationRepository;
 import ru.habr.hibernate.example.service.*;
-
-import java.sql.SQLException;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
 public class Application {
-    private static final int SYNC_INTERVAL_MINUTES = 5;
+    private static final int SYNC_INTERVAL_MINUTES = 1;
     private static final int SHUTDOWN_TIMEOUT_SECONDS = 10;
 
     private SessionFactory sessionFactory;
-    private ScheduledExecutorService scheduler;
+    private SyncScheduler scheduler;
 
     public void start() {
         sessionFactory = createSessionFactory();
@@ -34,10 +30,9 @@ public class Application {
         HabrSyncService syncService = createSyncService(sessionFactory);
         HabrParser parser = new JsoupHabrParser();
 
-        scheduler = Executors.newSingleThreadScheduledExecutor();
-        scheduler.scheduleWithFixedDelay(
-                new HabrSyncTask(parser, syncService),
-                0, SYNC_INTERVAL_MINUTES, TimeUnit.MINUTES);
+        scheduler = new SyncScheduler(new HabrSyncTask(parser, syncService),
+                SYNC_INTERVAL_MINUTES, TimeUnit.MINUTES);
+        scheduler.start();
         log.info("Задача синхронизации запущена, интервал: {} мин.", SYNC_INTERVAL_MINUTES);
 
         Runtime.getRuntime().addShutdownHook(new Thread(this::stop));
@@ -70,16 +65,8 @@ public class Application {
     }
 
     private void stopScheduler() {
-        if (scheduler == null) return;
-        scheduler.shutdown();
-        try {
-            if (!scheduler.awaitTermination(SHUTDOWN_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-                log.warn("Задача не завершилась за {} сек., принудительная остановка.", SHUTDOWN_TIMEOUT_SECONDS);
-                scheduler.shutdownNow();
-            }
-        } catch (InterruptedException e) {
-            scheduler.shutdownNow();
-            Thread.currentThread().interrupt();
+        if (scheduler != null) {
+            scheduler.stop(SHUTDOWN_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         }
     }
 }

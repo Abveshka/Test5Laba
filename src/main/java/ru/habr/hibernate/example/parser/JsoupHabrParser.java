@@ -42,13 +42,23 @@ public class JsoupHabrParser implements HabrParser {
         static final AuthorStats EMPTY = new AuthorStats(null, null);
     }
 
+    private final DocumentLoader loader;
+
+    public JsoupHabrParser() {
+        this(url -> Jsoup.connect(url)
+                .userAgent("Mozilla/5.0")
+                .timeout(15_000)
+                .get());
+    }
+
+    public JsoupHabrParser(DocumentLoader loader) {
+        this.loader = loader;
+    }
+
     @Override
     public List<ParsedPublicationDto> parseArticles() {
         try {
-            Document document = Jsoup.connect(HABR_URL)
-                    .userAgent("Mozilla/5.0")
-                    .timeout(15_000)
-                    .get();
+            Document document = loader.load(HABR_URL);
             return parse(document);
         } catch (IOException e) {
             log.error("Не удалось загрузить страницу {}: {}", HABR_URL, e.getMessage());
@@ -108,10 +118,7 @@ public class JsoupHabrParser implements HabrParser {
 
         List<ParsedPublicationDto.ParsedCommentDto> comments;
         try {
-            Document commentsDocument = Jsoup.connect(commentsUrl)
-                    .userAgent("Mozilla/5.0")
-                    .timeout(15_000)
-                    .get();
+            Document commentsDocument = loader.load(commentsUrl);
             comments = parseComments(commentsDocument);
         } catch (IOException e) {
             log.warn("Не удалось загрузить комментарии: {}", commentsUrl, e);
@@ -285,10 +292,7 @@ public class JsoupHabrParser implements HabrParser {
 
     private AuthorStats fetchAuthorStats(String authorUrl) {
         try {
-            Document profile = Jsoup.connect(authorUrl)
-                    .userAgent("Mozilla/5.0")
-                    .timeout(15_000)
-                    .get();
+            Document profile = loader.load(authorUrl);
 
             BigDecimal rating = null;
             Integer followers = null;
